@@ -65,7 +65,12 @@ class Parser:
                 raise NoParseError()
         nodes = []
         remaining = {}
+        explicit = []
         for key, value in obj.items():
+            if key in ('::merge', '::merge_') and remaining:
+                explicit.append(len(nodes))
+                nodes.append(self.parse_object(remaining, parent))
+                remaining = {}
             if key == '::ignore':
                 continue
             elif key == '::verbatim':
@@ -86,8 +91,19 @@ class Parser:
             return nodes[0]
         if not nodes:
             return self.parse_object(remaining, parent)
-        nodes.append(self.parse_object(remaining, parent))
-        merge_node = FunctionApplication(parent, function=Functions.merge)
+        if remaining:
+            explicit.append(len(nodes))
+            nodes.append(self.parse_object(remaining, parent))
+
+        def merge_members(*values):
+            result = Functions.merge(*values)
+            # Explicit keys used to be merged last. Keep their precedence
+            # without moving them past the directive.
+            for index in explicit:
+                result.update(values[index])
+            return result
+
+        merge_node = FunctionApplication(parent, function=merge_members)
         for node in nodes:
             node.parent = merge_node
         merge_node.args = nodes
