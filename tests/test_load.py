@@ -18,6 +18,20 @@ class LoadTest(unittest.TestCase):
             qux='quux',
         ))))
 
+    def test_merge_position(self):
+        doc = load1s("""\
+            section:
+              first: explicit
+              ::merge:
+                - second: 2
+                - first: default
+                  third: 3
+              last: 4
+            """)
+        self.assertEqual(list(doc['section'].items()), [
+            ('first', 'explicit'), ('second', 2), ('third', 3), ('last', 4)
+        ])
+
     def test_load_dezimal(self):
         doc = load1s("""\
             foo: 1.34
